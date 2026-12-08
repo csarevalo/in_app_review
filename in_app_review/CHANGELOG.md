@@ -1,3 +1,8 @@
+# [Unreleased]
+
+- Updates the minimum supported Flutter version to 3.44.
+- Migrates to built-in Kotlin.
+
 # [2.0.12]
 
 - Fix an Android NullPointerException that sometimes occurred when apps were backgrounded.
