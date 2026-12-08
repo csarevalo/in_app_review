@@ -14,10 +14,11 @@ jobs:
       run:
         working-directory: ./in_app_review
     steps:
-      - uses: actions/checkout@v2
-      - uses: britannio/action-install-flutter@v1
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
         with:
-          version: ${{ matrix.flutter-version }}
+          flutter-version: ${{ matrix.flutter-version }}
+          channel: stable
       - name: Get dependencies
         run: flutter pub get
       - name: Static Analysis
@@ -34,10 +35,11 @@ jobs:
       run:
         working-directory: ./in_app_review_platform_interface
     steps:
-      - uses: actions/checkout@v2
-      - uses: britannio/action-install-flutter@v1
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
         with:
-          version: ${{ matrix.flutter-version }}
+          flutter-version: ${{ matrix.flutter-version }}
+          channel: stable
       - name: Get dependencies
         run: flutter pub get
       - name: Static Analysis
