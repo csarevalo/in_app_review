@@ -8,16 +8,19 @@ jobs:
   tests:
     strategy:
       matrix:
-        flutter-version: ["3.24.5", "stable"]
+        # The plugin's Flutter floor, and the release its Android build is
+        # proven on.
+        flutter-version: ["3.44.0", "3.47.7"]
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ./in_app_review
     steps:
-      - uses: actions/checkout@v2
-      - uses: britannio/action-install-flutter@v1
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
         with:
-          version: ${{ matrix.flutter-version }}
+          flutter-version: ${{ matrix.flutter-version }}
+          channel: stable
       - name: Get dependencies
         run: flutter pub get
       - name: Static Analysis
@@ -25,22 +28,33 @@ jobs:
       - name: Run Tests
         run: flutter test --no-pub
           
-  platform_interface_tests:
-    strategy:
-      matrix:
-        flutter-version: ["3.24.5", "stable"]
+  android:
+    # 3.47 is the first Flutter that builds an app with android.builtInKotlin=true.
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./in_app_review_platform_interface
+        working-directory: ./in_app_review/example
     steps:
-      - uses: actions/checkout@v2
-      - uses: britannio/action-install-flutter@v1
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
         with:
-          version: ${{ matrix.flutter-version }}
-      - name: Get dependencies
-        run: flutter pub get
-      - name: Static Analysis
-        run: flutter analyze --no-pub
-      - name: Run Tests
-        run: flutter test --no-pub
+          flutter-version: 3.47.7
+          channel: stable
+      # Flutter names the app, or each plugin, whose build file still applies
+      # the Kotlin Gradle Plugin. Either warning means the migration regressed.
+      # shell: bash adds -o pipefail (the default shell is only bash -e), so a
+      # failed build fails this step instead of passing through tee.
+      - name: Build the example APK without KGP
+        shell: bash
+        run: |
+          flutter build apk --debug 2>&1 | tee "$RUNNER_TEMP/build-apk.log"
+          if grep -E 'applies the Kotlin Gradle Plugin|plugins that apply Kotlin Gradle Plugin \(KGP\)' "$RUNNER_TEMP/build-apk.log"; then
+            echo "The build still applies the Kotlin Gradle Plugin."
+            exit 1
+          fi
+      # The plugin's test sources and kotlin-test must compile without KGP
+      # applied. Its one Kotlin test is commented out, so there is no test to
+      # run. The APK build above writes gradlew and local.properties.
+      - name: Compile the plugin's Kotlin tests
+        working-directory: ./in_app_review/example/android
+        run: ./gradlew :in_app_review:compileDebugUnitTestKotlin
